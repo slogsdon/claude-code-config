@@ -225,8 +225,24 @@ standard point the same direction, so it is where the leverage is.
 
 Repurposing, not net-new production.
 
-- `social` for repurposing published pieces into LinkedIn/X form. Pillars and the
-  repurposing workflow only. No hook templates.
+**The surfaces are one program, not four.** Per
+`Knowledge/Context/accountability.md`, work on any of these counts toward the same
+track, and none of them gets its own strategy, cadence, or scorecard:
+
+| Surface | Handle |
+|---|---|
+| Site | shane.logsdon.io |
+| X | @shanelogsdon |
+| Bluesky | @shane.logsdon.io |
+| LinkedIn | in/shanelogsdon |
+
+The practical consequence: one repurposing pass produces all three social
+variants from the same published piece, adapted for length and convention, never
+re-argued per platform. A per-channel content strategy would recreate exactly the
+audience-growth framing §0 rules out, and it would fragment one voice into three.
+
+- `social` for repurposing published pieces across the three social surfaces.
+  Pillars and the repurposing workflow only. No hook templates.
 - `public-relations` for podcasts, conference talks, and guest placements. This
   is a real channel given the Developer Advocacy work, and it produces receipts
   rather than posts.
@@ -298,8 +314,10 @@ Run once, then re-run annually or after any significant repositioning.
 - [ ] Claims and figures off-limits, per project (LeadSurface has its own list)
 
 **Properties and surfaces**
-- [ ] Primary site, its repo, its deploy path, its current branch state
-- [ ] Every other surface carrying the name: GitHub, LinkedIn, X, plugin hubs, dev profiles
+- [x] Primary site: shane.logsdon.io
+- [x] Social surfaces: X `@shanelogsdon`, Bluesky `@shane.logsdon.io`, LinkedIn `in/shanelogsdon`
+- [x] Tracked as **one program** in `Knowledge/Context/accountability.md`, not per-channel
+- [ ] Remaining surfaces carrying the name: GitHub, plugin hubs, dev profiles
 - [ ] Which properties are personal-brand and which are separate products (Loop & Gate, LeadSurface, CatalystForms, golf media)
 - [ ] Where each property's tone comes from. `taste.md` says they all converge on the consultative voice, which means one voice file serves all of them
 
@@ -373,49 +391,46 @@ Stated explicitly, because the skills will drift toward all of them.
 
 What Phase 1 actually looks like from where things stand today.
 
-**Blocked at Gate 1.** The design system v3 work shipped to
-`feature/design-system-v3`, 20 commits ahead of `source` as of 2026-07-29, and it
-is unmerged. There is one open verification from that session: confirm the branch
-deploy's title blocks read rev 22/15/11/18 rather than rev 1, which would indicate
-the Netlify unshallow failed.
+**Gate 1 is in progress, not blocked.** Design system v3 is in final testing as of
+2026-08-03. The branch (`feature/design-system-v3`, 20 commits ahead of `source`)
+still needs a merge decision once testing clears, including the open check on
+whether the deploy's title blocks read rev 22/15/11/18 rather than rev 1.
 
 Sequence from here:
 
-1. **Resolve the rev-number check.** One deploy inspection. It is the smallest
-   thing standing between the branch and a merge decision.
-2. **Merge or explicitly kill the branch.** An unmerged 20-commit design branch is
-   the exact "sound but unfinished, deliberately or honestly" case `taste.md`
+1. **Finish v3 testing, then merge or explicitly kill the branch.** An unmerged
+   20-commit design branch is the exact "sound but unfinished" case `taste.md`
    describes, and the profile's own answer is to ship with caveats rather than
    hold.
-3. **Write the beat paragraph.** Cheapest artifact in the plan, and everything
-   downstream reads it. Seat `marketing-council` on it once.
-4. **`schema` pass.** `Person` plus `sameAs` across the site, GitHub, LinkedIn,
-   and the plugin hub listings. This is a single afternoon and it is the highest
-   ratio of durable value to effort in Phase 1.
-5. **`site-architecture` on the writing archive.** Specifically: how a reader
+2. **Write the beat paragraph.** Cheapest artifact in the plan, and everything
+   downstream reads it. Seat `marketing-council` on it once. This is the one Gate 1
+   item that does not depend on v3, so it can run in parallel with testing.
+3. **`schema` pass.** `Person` plus `sameAs` across the site, X, Bluesky,
+   LinkedIn, GitHub, and the plugin hub listings. With four surfaces under one
+   program, `sameAs` is what makes machines resolve them to one entity. Single
+   afternoon, highest ratio of durable value to effort in Phase 1.
+4. **`site-architecture` on the writing archive.** Specifically: how a reader
    moving through a series reaches the next checkpoint.
-6. **Run the §3.3 pipeline on one piece, end to end.** That satisfies the last
+5. **Run the §3.3 pipeline on one piece, end to end.** That satisfies the last
    Gate 1 criterion and proves the pipeline before the backlog hits it.
 
-**Then Phase 2 opens with the inventory, and the inventory is already partly
-known:** 8 LeadSurface answer-capsule drafts (wk2 through wk11, written
-2026-07-31, front matter valid) sitting in
-`Knowledge/Projects/LeadSurface/Drafts/`, each needing the humanize and ms-style
-passes plus a `publishStage` bump.
+**Phase 2's inventory is already partly known and already starting:** the 8
+LeadSurface answer-capsule drafts (wk2 through wk11, written 2026-07-31, front
+matter valid) in `Knowledge/Projects/LeadSurface/Drafts/` are entering review and
+editing next, each needing the humanize and ms-style passes plus a `publishStage`
+bump.
 
 Those are LeadSurface's, not the personal brand's, which is worth being precise
-about. They belong to the product plan's Phase 3.4. But they are the clearest
-live instance of the pattern this plan's §4.1 rule exists to prevent, and the same
-rule should govern both.
+about. They belong to the product plan's Phase 3.4. But they are the clearest live
+instance of the pattern this plan's §4.1 rule exists to prevent, so the same rule
+governs both: nothing new commissioned on either track until they clear.
 
-**One track conflict to name.** `Knowledge/Context/accountability.md` lists two
-personal tracks: CatalystForms and claude-code-config. The personal brand is not
-one of them, and neither is shane.logsdon.io. The 2026-W31 review already flagged
-this: real work shipping on tracks the vault does not track, at roughly 15% OKR
-alignment. Adding this plan as a live program without adding the track makes the
-measurement worse, not better. Either add it to `accountability.md` or run it
-explicitly as unmeasured side work. Both are fine. Silently doing neither is the
-thing that has been happening.
+**Track conflict resolved (2026-08-03).** `Knowledge/Context/accountability.md`
+now lists the personal brand as a third personal track, defined as one program
+spanning the site and all three social surfaces. The 2026-W31 review had flagged
+the inverse problem: real work shipping on tracks the vault did not track, at
+roughly 15% OKR alignment. Site work and social work now both land on a track that
+exists, and neither can be scored separately from the other.
 
 ---
 
