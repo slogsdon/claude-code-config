@@ -56,6 +56,18 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /Users/shane/Code/claude-code-config/scripts/vault-autocommit.sh",
+            "timeout": 15
+          }
+        ]
+      }
     ]
   },
   "statusLine": {
@@ -152,6 +164,7 @@
     "~/Code/claude-code-config/plugins/shane/skills-design/skills",
     "~/Code/claude-code-config/plugins/shane/skills-meta-utils/skills",
     "~/Code/claude-code-config/plugins/shane/skills-vault-knowledge/skills",
+    "~/Code/claude-code-config/plugins/shane/skills-seo/skills",
     "~/Code/claude-code-config/plugins/shane/skills-workflows/skills",
     "~/Code/claude-code-config/plugins/shane/skills-writing/skills",
     "~/Code/claude-code-config/plugins/example-skills/skills/skills",
