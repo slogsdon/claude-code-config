@@ -483,3 +483,166 @@ git commit -m "chore: retire bin/ralph; loop converged into hermes-dispatch codi
 - **Type/signature consistency:** `pipeline_pi_loop <rd> <step-json>`, `_halt <rd> <id> <reason>`, `backlog_first_unchecked <file>`, `backlog_check_item <file> <item>`, env seams `PI_IMPLEMENT`/`TEST_RUNNER`/`PI_BIN` — used identically across tasks. Step JSON fields (`reads`/`backlog`/`writes`/`model`/`escalation_model`/`max_cycles`/`max_items`) match between C1 pipeline and B2 parser.
 - **Carried assumption:** `pipeline_run`'s step-dispatch variable names (`stepjson`, `typ`, `i`) are illustrative — Task B3 Step 3 instructs reading the existing loop and copying the `test-loop` dispatch style exactly.
 ```
+
+---
+
+## Phase E — Self-Improvement (Fable 5 patterns)
+
+Apply session-memory and pivot patterns to `pipeline_pi_loop`. Three additions to `lib/orchestrate.sh`, all inside or immediately around `pipeline_pi_loop`. No new files needed beyond a `docs/pi-loop-state.md` that the loop writes and reads automatically.
+
+### Task E1: Session Open — load prior failure context
+
+**File:** `lib/orchestrate.sh` (`pipeline_pi_loop`, after `state_step_start` and before the outer `while item=...` loop)
+
+**Why:** The loop currently restarts from zero every run. If a prior run halted on the same type of item, the worker repeats the same failing approach. Reading a persistent state file gives the worker "known anti-patterns" from prior sessions without model or architecture changes.
+
+- [ ] **Step 1: Add state-file loading.** Immediately after `state_step_start "$rd" "$id" pi-loop "$reads" "$writes"`, add:
+
+```bash
+  # SESSION OPEN (Fable 5): load prior failure patterns if a state file exists.
+  local state_file="$REPO_ROOT/docs/pi-loop-state.md"
+  local prior_context=""
+  [ -f "$state_file" ] && prior_context="$(cat "$state_file")"
+```
+
+- [ ] **Step 2: Inject into first-cycle spec context.** In the inner `while :` loop, replace the `"$pi_impl" "$ws" "$item" "$spec_file" ...` line with:
+
+```bash
+      # On first cycle of each item, inject prior failure patterns into the spec context.
+      local effective_spec="$spec_file"
+      if [ -n "$prior_context" ] && [ "$cycle" -eq 0 ]; then
+        effective_spec="$rd/.spec_with_context.$id"
+        { cat "$spec_file"
+          printf '\n\n## Prior session patterns — do not repeat these approaches\n%s\n' "$prior_context"
+        } > "$effective_spec"
+      fi
+      "$pi_impl" "$ws" "$item" "$effective_spec" "$feedback" "$m" >>"$rd/$id.stderr" 2>&1 || true
+```
+
+- [ ] **Step 3: Confirm tests still pass.** `tests/test_pi_loop.sh` — the `effective_spec` fallthrough must not break the green-path or stuck tests (both use `$FPI` fake worker that ignores the spec file; they should pass unchanged).
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add lib/orchestrate.sh
+git commit -m "feat: pi-loop reads prior session failure context at start"
+```
+
+---
+
+### Task E2: Pivot before halt — one structural retry before HALTED_STUCK
+
+**File:** `lib/orchestrate.sh` (`pipeline_pi_loop`, inner `while :` loop)
+
+**Why:** Immediately halting on `stuck >= 2` means the same test-output signature appeared twice in a row — but the worker never got a prompt that explicitly said "your approach is wrong, try something structurally different." One explicit pivot cycle (different framing, scoped differently) resolves the majority of stuck cases without requiring human intervention. Only halt if the pivot also produces the same signature.
+
+- [ ] **Step 1: Replace the immediate halt with a pivot attempt.** Change:
+
+```bash
+      [ "$stuck" -ge 2 ] && { _halt "$rd" "$id" HALTED_STUCK; return 1; }
+```
+
+to:
+
+```bash
+      if [ "$stuck" -ge 2 ]; then
+        if [ "${_pivoted_${id}:-0}" = "0" ]; then
+          # First stuck: attempt one structural pivot before halting.
+          export "_pivoted_${id}=1"; stuck=0
+          printf '⚠ %s: stuck — injecting pivot prompt\n' "$id" >&2
+          pivot_file="$rd/.pivot.$id"
+          { printf '## PIVOT REQUIRED — %s identical failures\n' "$cycle"
+            printf 'Prior approach produced no change in test output. You MUST try a structurally different solution:\n'
+            printf '- Change the algorithm or data structure\n'
+            printf '- Minimize scope to the smallest independently-testable unit\n'
+            printf '- Refactor the affected file from scratch if needed\n'
+            printf 'Do NOT repeat the prior approach.\n\n'
+            printf '## Failing tests\n'
+            printf '%s' "$results" | jq -r '.layers | to_entries[]
+              | select(.value.present and (.value.status!="pass"))
+              | "### \(.key)\n\(.value.excerpt)\n"' 2>/dev/null || printf '%s\n' "$results"
+          } > "$pivot_file"
+          feedback="$pivot_file"; continue
+        else
+          _halt "$rd" "$id" HALTED_STUCK; return 1
+        fi
+      fi
+```
+
+- [ ] **Step 2: Reset pivot flag per item.** At the top of the outer `while item=...` loop, alongside `cycle=0; last_sig=""; stuck=0; feedback=""`, add:
+
+```bash
+    export "_pivoted_${id}=0"
+```
+
+(Resetting per item ensures a pivot is available for each new backlog item.)
+
+- [ ] **Step 3: Add a pivot test** to `tests/test_pi_loop.sh`. After the stuck-halts test, append:
+
+```bash
+echo "== pipeline_pi_loop: pivot resolves stuck then succeeds =="
+RD_PIV="$(state_init pi-pivot)"
+printf 'spec' > "$RD_PIV/spec.md"; state_put_key "$RD_PIV" spec - spec.md
+printf -- '- [ ] pivot-item\n' > "$RD_PIV/backlog.md"; state_put_key "$RD_PIV" backlog - backlog.md
+# Fake worker: writes nothing on first 2 calls (stuck), succeeds on call 3+ (pivot worked).
+CALL_COUNT_FILE="$(mktemp)"
+printf '0' > "$CALL_COUNT_FILE"
+FPI_PIVOT="$(mktemp)"; cat > "$FPI_PIVOT" <<WPIV
+#!/usr/bin/env bash
+n=\$(cat "$CALL_COUNT_FILE"); n=\$((n+1)); printf '%s' "\$n" > "$CALL_COUNT_FILE"
+[ "\$n" -ge 3 ] && echo "done" > "\$1/progress.txt"
+WPIV
+chmod +x "$FPI_PIVOT"
+STEP_PIV='{"id":"pv","type":"pi-loop","reads":"spec","backlog":"backlog","writes":"v","model":"exec-free","max_cycles":3,"max_items":10}'
+PI_IMPLEMENT="$FPI_PIVOT" TEST_RUNNER="$FTR" pipeline_pi_loop "$RD_PIV" "$STEP_PIV" >/dev/null 2>&1
+eq "pivot resolves stuck"   "$(jq -r '.steps[] | select(.id=="pv") | .status' "$RD_PIV/state.json")" "done"
+eq "backlog drained"        "$(grep -c -- '- \[ \]' "$RD_PIV/backlog.md")" "0"
+```
+
+- [ ] **Step 4: Run — passes** all tests. `tests/test_pi_loop.sh`.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add lib/orchestrate.sh tests/test_pi_loop.sh
+git commit -m "feat: pi-loop pivots with explicit framing before HALTED_STUCK"
+```
+
+---
+
+### Task E3: Session Close — write failure context on halt or completion
+
+**File:** `lib/orchestrate.sh` (`pipeline_pi_loop`, after the outer `while` loop exits and after the `_halt` call)
+
+**Why:** The pivot and prior-context patterns are only useful if something writes the state file. This is the write side: on halt, record what item failed and the test signature. On clean completion, write a success marker so the next run knows the prior approach worked. A future agent (or human) can also annotate this file with additional "do not repeat" notes.
+
+- [ ] **Step 1: Write state file on halt.** In `_halt`, after `state_set_status "$rd" error`, add:
+
+```bash
+  # SESSION CLOSE: write failure context for next session.
+  local sf="${REPO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}/docs/pi-loop-state.md"
+  mkdir -p "$(dirname "$sf")"
+  printf '# pi-loop state\n\nUpdated: %s\n\n## Last halt\n- Step: %s\n- Reason: %s\n\n## Notes\n(Add patterns to avoid here — loaded at session open.)\n' \
+    "$(_now 2>/dev/null || date -u +%Y-%m-%dT%H:%M:%SZ)" "$id" "$reason" >> "$sf"
+```
+
+(Use `>>` to append rather than overwrite — humans may annotate this file between runs.)
+
+- [ ] **Step 2: Write state file on clean completion.** After `state_step_done "$rd" "$id" 0 "$writes.md"` at the bottom of `pipeline_pi_loop`, add:
+
+```bash
+  # SESSION CLOSE: mark clean completion so next run starts fresh.
+  local state_file="$REPO_ROOT/docs/pi-loop-state.md"
+  if [ -f "$state_file" ]; then
+    printf '\n## Last completion\n- Step: %s\n- Status: complete\n- Items: %s\n' "$id" "$item_no" >> "$state_file"
+  fi
+```
+
+- [ ] **Step 3: Smoke-verify** — run a short green-path test, confirm `docs/pi-loop-state.md` is written with a completion marker. Confirm the halt path also writes to the file. Run `tests/test_pi_loop.sh` to confirm nothing broken.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add lib/orchestrate.sh
+git commit -m "feat: pi-loop writes session state on halt and completion"
+```

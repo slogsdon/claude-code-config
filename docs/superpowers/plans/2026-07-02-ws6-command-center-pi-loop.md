@@ -243,3 +243,54 @@ git commit -m "feat: render pi-loop backlog progress + halt/resume in dispatch s
 - **Placeholder scan:** orchestrate.sh + dispatch.js steps carry complete code; server.py steps (A2/A3) name the exact insertion points + code but instruct reading the real handler first (server.py verbatim not in hand) — this is grounding, not a placeholder.
 - **Consistency:** frame names/fields identical across producer (A2 `pipeline-backlog {id,item_no,total,item}`, `pipeline-halt {id,halt_reason}`) and consumer (B1 reads the same fields); marker string `▸ <id>: backlog item N/total — item` matches between A1 (printf) and A2 (regex).
 - **Carried assumptions (flagged in tasks):** exact server.py `_pipeline_worker`/resume handler shape (A2.S1/A3.S1 read first); `frame.run_id` availability for resume (B1.S2 note); whether `_emit_step_dones` is unit-addressable (A2.S2 fallback to pure helpers).
+
+---
+
+## Phase D — Self-Improvement (Fable 5 patterns)
+
+Apply session-memory to the resume flow. When a pi-loop halts and the user resumes, the resumed run should start with context about *why* it halted — otherwise the worker repeats the same failing approach on the first cycle of the resumed item.
+
+This is a small addition to Task A3 (resume-after-halt in `dispatch/server.py`).
+
+### Task D1: inject prior-halt context on resume
+
+**File:** `hermes-dispatch/dispatch/server.py` (`_resume_pipeline_endpoint`, same block as Task A3)
+
+**Why:** The WS5 E-phase adds `docs/pi-loop-state.md` (written on every halt). On resume, if this file exists and contains halt context, inject it into `state.json` as `resume_context` so `pipeline_pi_loop` can prepend it to the first-cycle spec — giving the worker "last time this approach failed, try differently" without any human annotation.
+
+- [ ] **Step 1: Read the state file and inject on resume.** After the existing halt-clear block (where `st["status"] = "running"` is written), add:
+
+```python
+# SESSION OPEN (Fable 5): if a pi-loop-state file exists, inject its content as
+# resume_context so the pi-loop's first-cycle spec injection picks it up.
+loop_state_path = Path(REPO_ROOT) / "docs" / "pi-loop-state.md"
+try:
+    if loop_state_path.exists():
+        st["resume_context"] = loop_state_path.read_text()
+        state_path.write_text(json.dumps(st))
+except Exception:
+    pass  # Non-fatal — resume proceeds without context on any read error
+```
+
+(`REPO_ROOT` is the hermes-dispatch repo root; use the module's existing path constant or derive it from `__file__`.)
+
+- [ ] **Step 2: Consume in `pipeline_pi_loop`.** In `lib/orchestrate.sh`, at the SESSION OPEN block (added in WS5 Task E1), also check for `resume_context` in `state.json` and merge it into `prior_context`:
+
+```bash
+  # Also load resume_context injected by the server on resume-after-halt.
+  local resume_ctx
+  resume_ctx="$(jq -r '.resume_context // ""' "$rd/state.json" 2>/dev/null)"
+  [ -n "$resume_ctx" ] && prior_context="${prior_context}${resume_ctx}"
+```
+
+This means a resumed run merges both any locally-edited `pi-loop-state.md` content and the server-injected halt context.
+
+- [ ] **Step 3: Verify end-to-end** — force a halt (unsatisfiable test), confirm state.json on disk has `resume_context` set after POST to `/api/resume-pipeline`; then manually inspect that the first `pi-implement.sh` call's spec argument contains the injected context. Existing tests in `test_server.py` and `test_pi_loop.sh` should still pass.
+
+- [ ] **Step 4: Commit**
+
+```bash
+cd ~/Code/hermes-dispatch
+git add dispatch/server.py lib/orchestrate.sh
+git commit -m "feat: inject prior halt context into pi-loop on resume"
+```
