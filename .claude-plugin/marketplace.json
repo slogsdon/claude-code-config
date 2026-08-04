@@ -11,22 +11,17 @@
     {
       "name": "skills-design",
       "source": { "source": "github", "repo": "slogsdon/skills-design" },
-      "description": "Brand-agnostic design system — 20 artifact generators + design-system + design-plan + screenshot-html (23 skills)"
+      "description": "Brand-agnostic design system — 13 artifact generators + design-system + design-plan + design-ui-components + PDF and PNG export (18 skills)"
     },
     {
       "name": "skills-vault-knowledge",
       "source": { "source": "github", "repo": "slogsdon/skills-vault-knowledge" },
-      "description": "Vault knowledge exploration and synthesis — obsidian access, backlinks, and 22 knowledge-work skills"
+      "description": "Vault knowledge exploration and synthesis — obsidian access, backlinks, and knowledge-work skills for connecting, tracing, and maintaining the vault graph"
     },
     {
       "name": "skills-writing",
       "source": { "source": "github", "repo": "slogsdon/skills-writing" },
       "description": "Writing quality and style skills — humanize and ms-style-pass"
-    },
-    {
-      "name": "skills-engineering-reference",
-      "source": { "source": "github", "repo": "slogsdon/skills-engineering-reference" },
-      "description": "Engineering language and standards reference — TypeScript, vanilla JS, CSS, PHP, web standards, database, dependencies, auth"
     },
     {
       "name": "skills-audit-business",
@@ -41,7 +36,7 @@
     {
       "name": "skills-meta-utils",
       "source": { "source": "github", "repo": "slogsdon/skills-meta-utils" },
-      "description": "Meta-utility skills — compress-prompt and qwen-executor for local LLM delegation"
+      "description": "Meta-utility skills — qwen-executor for local LLM delegation, write-a-skill for authoring new skills to convention"
     }
   ]
 }
