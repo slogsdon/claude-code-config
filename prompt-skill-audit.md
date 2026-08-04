@@ -173,7 +173,7 @@ Not recommended as skills: hostile-reviewer, read-only-survey, relay-verbatim. O
 | `skills-engineering-reference` — all 8 (`auth`, `css-architecture`, `database`, `dependencies`, `php-project-structure`, `typescript`, `vanilla-js`, `web-standards`) | Static reference docs with no tooling. Zero invocations across 293 transcripts, across four months. A reference doc is a vault note; as skills they consume description-matching budget every session. Demote to `Knowledge/Reference/Engineering/`. |
 | `skills-vault-knowledge` long tail — `compound`, `contradict`, `emerge`, `stranger`, `level-up`, `drift`, `bloom` | Seven single-shot analytical framings over the same vault. Zero invocations each, while `obsidian` (42) does the actual retrieval. Demote to one note, `AI Prompts/Vault Lenses`, with seven framings. |
 | `skills-design` streaming/speaking tail — `design-obs-alert-overlay`, `design-obs-scene-pack`, `design-stream-overlay`, `design-twitch-panels`, `design-podcast-cover`, `design-talk-slide`, `design-speaker-bio-card` | Seven generators for activities absent from all 539 titles and from the tracked brand program. Keep the ones that back it (LinkedIn, Twitter, blog-hero, quote-card, carousel); park these. |
-| `skills-seo` — all 10 | **Its zero is not disuse — it was never installed.** Absent from `.claude-plugin/marketplace.json` and from `enabledPlugins`, and not a submodule; it has never been loadable. Built from an infographic (session 2026-06-17) and never wired up, while the 23 marketing/SEO sessions went to `marketing-skills:seo-audit` and `ai-seo`. Publish it and run one skill for real before judging it. |
+| `skills-seo` — 8 of 10 | **Its zero was not disuse — it was never installed.** Absent from `marketplace.json` and `enabledPlugins`, and not a submodule; it had never been loadable. Enabled locally and tested against real GSC data 2026-08-04 — see the verdict below. Keep `title-tag-doctor` and `intent-mismatch-auditor`; park the other eight until the site has the traffic to feed them. |
 | `skills-meta-utils:compress-prompt` | Its own description says it delegates to another model to shorten text. A prompt with a model flag. Zero invocations. |
 
 Aggregate: **~41 skills carrying no observed load in four months.** Three structural causes — a retired plugin still installed beside two replacements, reference-docs-as-skills, and a speculative SEO set built from an infographic rather than from a task.
@@ -228,3 +228,70 @@ Net: **258 → ~224 skills. 43 → 52 vault prompts.**
 
 - **A vault auto-commit hook.** Three sessions in April existed solely to `git add` one note, two of them after clearing a stale `.git/index.lock`. `CLAUDE.md` already mandates a commit after every vault write; nothing enforces it, so it becomes a session. A `PostToolUse` hook on `obsidian create|append` would end the family and the lock-file problem with it.
 - **Transcript reachability.** The dispatched-session transcripts are unreadable from a dispatched session — exactly where an audit like this runs. Both joins used here (`local_<uuid>` sandbox dirs → nested `.claude/projects`, and `cliSessionId` → `~/.claude/projects`) should be taught to `skills-audit-business:skill-audit` so the next audit doesn't have to rediscover them.
+
+---
+
+## Appendix — `skills-seo` verdict (2026-08-04)
+
+Tested against real Search Console exports for shane.logsdon.io: Coverage
+(2026-05-05 → 07-23) and Performance (last 3 months, Web).
+
+**Decision: keep 2, park 8.** The skills are correctly built. The site does not
+have the traffic volume to feed most of them.
+
+### `striking-distance-decoder` — no runway
+
+Ran as specified. Of 36 query rows, 6 sit in positions 11–20 — and the highest
+carries **3 impressions** over three months. The skill's own noise floor
+(~50 impressions/month, ~150 for this window) correctly eliminates all six.
+
+The skill behaved right. There is simply nothing in striking distance, because
+there is almost nothing ranking at all. Park it until query volume is 10–20×.
+
+### `title-tag-doctor` — applicable, and the real finding
+
+Site totals: **3,438 impressions, 25 clicks, 0.73% CTR** over three months.
+That is a click-through problem, not a ranking problem — and it is what the
+whole SEO set should have been pointed at.
+
+Pages ranking on page 1 and earning zero clicks:
+
+| Page | Position | Impressions | Clicks | Title | Issue |
+|---|---:|---:|---:|---|---|
+| `/services/` | 2.21 | 53 | 0 | 62 chars, keyword-led | Position 2 with 0 clicks — needs investigation, not a rewrite (see below) |
+| `/resume/` | 4.71 | 166 | 0 | `Resume · Shane Logsdon` (22 ch) | No value proposition — rule 5 |
+| `/articles/` | 5.29 | 80 | 0 | `Articles & Insights · …` | Boilerplate, no differentiator |
+| `/speaking/` | 5.23 | 79 | 0 | `Speaking Engagements · …` | Boilerplate, no differentiator |
+| `/archive/2016/simple-php-socket-programming/` | 9.79 | 786 | 7 | keyword-accurate | 0.89% vs ~2.2% expected; **23% of all site impressions** sits on a 2016 archive post |
+
+`title-tag-doctor`'s diagnosis rules fire correctly here — rule 2 (low CTR for
+position) and rule 5 (no value proposition) both catch the top-6-ranking pages
+with bare boilerplate titles.
+
+**Do not treat `/services/` as a title fix.** Position 2.21 with 53 impressions
+and zero clicks is anomalous enough that the likelier explanation is SERP
+context — an AI overview or featured snippet absorbing the click — not title
+copy. Route it to `intent-mismatch-auditor` or inspect the SERP directly before
+rewriting anything.
+
+### The number that decides it
+
+Summing every CTR gap across all ten flagged pages yields **roughly 55
+additional clicks per quarter** if every one hit its position benchmark. The
+site currently earns 25 clicks per quarter.
+
+Ten specialist SEO skills is heavy tooling for that. Two — `title-tag-doctor`
+and `intent-mismatch-auditor` — match the actual problem. The remaining eight
+(`cannibalization-finder`, `decay-scanner`, `internal-link-reallocator`,
+`query-clustering`, `ranking-anomaly-alerts`, `serp-spy`,
+`striking-distance-decoder`, `weekly-report-writer`) need volume the site does
+not yet produce.
+
+### Unrelated finding from the Coverage export
+
+The 24 pages GSC lists under **Server error (5xx)** are already fixed. All 89
+sitemap URLs were checked live on 2026-08-04: 87 return 200, 2 return expected
+301s (`/404/` and the Google verification file). Zero 5xx. Validation was
+already "Started" — Google simply has not re-crawled. The live indexing problem
+is the 26 pages stuck in "Discovered — currently not indexed" and a 46/95
+indexed ratio, not server errors.
