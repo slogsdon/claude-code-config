@@ -117,11 +117,13 @@ Third-party: `marketing-skills` 49 · `cybersecurity-skills` 29 · `agent-skills
  2  loop-and-gate-accountability-kit:log
 ```
 
-Two things stand out.
+**The `obsidian` skill is the single most-used skill in the corpus — and it is still being bypassed.** Raw `obsidian` CLI calls across the same transcripts: **3,226**. The overwhelming majority arrive as literal shell commands pasted into the prompt ("run `obsidian search query='X' limit=10`"). Family #4 is not a missing capability. It is a working skill that prompts don't trust to pick its own queries.
 
-**The `obsidian` skill is the single most-used skill in the corpus (42 invocations across its three registered names) — and it is still being bypassed.** Raw `obsidian` CLI calls across the same transcripts: **3,226**. The overwhelming majority arrive as literal shell commands pasted into the prompt ("run `obsidian search query='X' limit=10`"). Family #4 is not a missing capability. It is a working skill that prompts don't trust to pick its own queries.
-
-**`shane-config:*` and `skills-vault-rituals:*` and `loop-and-gate-*` are three live implementations of the same rituals.** `log` fires under all three names. `morning` under two. That ambiguity is resolved fresh every session.
+> **Correction (2026-08-04).** An earlier revision of this section claimed `obsidian` resolved under three live plugin names and `log` under four, and ranked "uninstall `skills-vault-rituals`" as the first action. **That was wrong**, and the error is worth recording because it is easy to repeat.
+>
+> Two sources misled it. `~/.claude.json` → `skillUsage` is **cumulative since April** and therefore spans the April→May plugin split (`docs/superpowers/plans/2026-05-08-a-plugin-architecture-split.md`), so the retired `shane-config:*` names sit in the same table as their live replacements as though both were current. And this audit ran in an orchestrator-dispatched session, whose skill list reflects the dispatching environment rather than the local machine.
+>
+> Checking the live config directly: `~/.claude/settings.json` already has exactly one owner per capability. `skills-vault-rituals` is not enabled, `shane-config` is registered nowhere, and `install.sh` never deploys `settings.json` — it only registers MCP servers, so the tracked copy is a drifted reference file, not a source. **Usage telemetry dates a skill's last use; it does not tell you what is currently loaded. Read the live settings file for that.**
 
 ---
 
@@ -166,12 +168,12 @@ Not recommended as skills: hostile-reviewer, read-only-survey, relay-verbatim. O
 
 | Skill(s) | Reason |
 |---|---|
-| `skills-vault-rituals` — all 9 | Third live implementation of rituals that `loop-and-gate-accountability-kit` and `shane-config` also provide. `log` currently resolves under three names, `morning` under two. Plugin is already retired from the marketplace. **Uninstall, don't demote.** |
+| ~~`skills-vault-rituals` — all 9~~ | **Already done, before this audit ran.** Removed from the repo in `f199e6d`, dropped from `marketplace.json`, and absent from the live `enabledPlugins`. Only two dead references survived — a stale `enabledPlugins` entry and a stale `skills` path in the tracked `settings.json`, both pointing at the deleted submodule — plus an orphaned plugin cache. All three cleared 2026-08-04. `loop-and-gate-accountability-kit` owns the rituals. |
 | `skills-vault-rituals:{morning,eod,log}-pro` | Duplicates of their own non-`pro` siblings inside the same retired plugin. Zero invocations. |
 | `skills-engineering-reference` — all 8 (`auth`, `css-architecture`, `database`, `dependencies`, `php-project-structure`, `typescript`, `vanilla-js`, `web-standards`) | Static reference docs with no tooling. Zero invocations across 293 transcripts, across four months. A reference doc is a vault note; as skills they consume description-matching budget every session. Demote to `Knowledge/Reference/Engineering/`. |
 | `skills-vault-knowledge` long tail — `compound`, `contradict`, `emerge`, `stranger`, `level-up`, `drift`, `bloom` | Seven single-shot analytical framings over the same vault. Zero invocations each, while `obsidian` (42) does the actual retrieval. Demote to one note, `AI Prompts/Vault Lenses`, with seven framings. |
 | `skills-design` streaming/speaking tail — `design-obs-alert-overlay`, `design-obs-scene-pack`, `design-stream-overlay`, `design-twitch-panels`, `design-podcast-cover`, `design-talk-slide`, `design-speaker-bio-card` | Seven generators for activities absent from all 539 titles and from the tracked brand program. Keep the ones that back it (LinkedIn, Twitter, blog-hero, quote-card, carousel); park these. |
-| `skills-seo` — all 10 | Zero invocations in four months, despite 23 marketing/SEO sessions by title — those went to `marketing-skills:seo-audit` and `ai-seo` instead. The set was created from an infographic (session 2026-06-17) and never used. Park pending one real run. |
+| `skills-seo` — all 10 | **Its zero is not disuse — it was never installed.** Absent from `.claude-plugin/marketplace.json` and from `enabledPlugins`, and not a submodule; it has never been loadable. Built from an infographic (session 2026-06-17) and never wired up, while the 23 marketing/SEO sessions went to `marketing-skills:seo-audit` and `ai-seo`. Publish it and run one skill for real before judging it. |
 | `skills-meta-utils:compress-prompt` | Its own description says it delegates to another model to shorten text. A prompt with a model flag. Zero invocations. |
 
 Aggregate: **~41 skills carrying no observed load in four months.** Three structural causes — a retired plugin still installed beside two replacements, reference-docs-as-skills, and a speculative SEO set built from an infographic rather than from a task.
@@ -206,8 +208,8 @@ Plus one **project-local script** in the LeadSurface repo for the prod health ch
 
 **~41 skills to demote, park, or uninstall:**
 
-- 9 — uninstall `skills-vault-rituals` outright
-- 10 — park `skills-seo` pending one real run
+- ~~9 — uninstall `skills-vault-rituals`~~ — already retired; only dead references remained, cleared 2026-08-04
+- 10 — publish `skills-seo` and run one skill for real, then keep-or-kill on evidence (see the correction below)
 - 8 — `skills-engineering-reference` → vault reference notes
 - 7 — `skills-vault-knowledge` lenses → one vault note
 - 7 — `skills-design` streaming/speaking tail → park
@@ -217,10 +219,10 @@ Net: **258 → ~224 skills. 43 → 52 vault prompts.**
 
 **Do first, in this order:**
 
-1. **Uninstall `skills-vault-rituals`** — free, and it removes a three-way name collision that is currently resolved fresh every session.
-2. **`research-sweep`** — retires 78 hand-typed openings, the single largest drain in the corpus.
-3. **`vault-retrieve`** — attacks the widest and longest-running family (49 sessions, every month) and closes the 3,226-CLI-calls-vs-42-skill-invocations gap.
-4. **`plugin-manifest-reference`** — cheapest possible win; kills a question asked five times from three repos.
+1. **`research-sweep`** — retires 78 hand-typed openings, the single largest drain in the corpus.
+2. **`vault-retrieve`** — attacks the widest and longest-running family (49 sessions, every month) and closes the gap between 3,226 raw CLI calls and a skill that is barely invoked.
+3. **`plugin-manifest-reference`** — cheapest possible win; kills a question asked five times from three repos.
+4. **Retire `skills-engineering-reference`** — 8 skills, enabled and loaded today, zero telemetry across four months. The largest genuinely-dead block still in the session's skill budget.
 
 **Two fixes outside the prompt/skill axis, both surfaced by the full-history sample:**
 
