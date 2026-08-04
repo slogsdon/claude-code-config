@@ -70,3 +70,21 @@ otel-bridge.sh
 
 # Self-update result blob (regenerated each update)
 .last-update-result.json
+
+# Mode flags written by caveman/ponytail plugins
+.caveman-active
+.ponytail-active
+
+# Git-sourced package cache — regenerated from settings.json `packages`
+git/
+
+# Runtime state and session artifacts
+mcp-cache.json
+scheduled_tasks.lock
+trust.json
+logs/
+uploads/
+chrome/
+
+# Pre-change settings snapshots
+settings.json.bak-*
