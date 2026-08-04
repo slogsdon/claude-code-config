@@ -1,4 +1,8 @@
 {
+  "env": {
+    "ANTHROPIC_BASE_URL": "http://127.0.0.1:8788",
+    "ENABLE_TOOL_SEARCH": "true"
+  },
   "permissions": {
     "allow": [
       "Bash(*)",
@@ -10,6 +14,7 @@
       "MultiEdit(*)"
     ]
   },
+  "model": "opus",
   "hooks": {
     "SessionStart": [
       {
@@ -17,6 +22,37 @@
           {
             "type": "command",
             "command": "bash /Users/shane/.claude/scripts/sync-memory.sh"
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/shane/.local/bin/headroom init hook ensure --profile init-user --marker headroom-init-claude",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "rtk hook claude"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/shane/.local/bin/headroom init hook ensure --profile init-user --marker headroom-init-claude",
+            "timeout": 15
           }
         ]
       }
@@ -33,14 +69,15 @@
     "agent-skills@addy-agent-skills": true,
     "skills-audit-business@slogsdon-claude-code-config": true,
     "skills-design@slogsdon-claude-code-config": true,
-    "skills-engineering-reference@slogsdon-claude-code-config": true,
     "skills-meta-utils@slogsdon-claude-code-config": true,
     "skills-vault-knowledge@slogsdon-claude-code-config": true,
-    "skills-vault-rituals@slogsdon-claude-code-config": true,
     "skills-workflows@slogsdon-claude-code-config": true,
     "skills-writing@slogsdon-claude-code-config": true,
     "worktrunk@worktrunk": true,
-    "web-quality-skills@addy-web-quality-skills": true
+    "web-quality-skills@addy-web-quality-skills": true,
+    "caveman@caveman": true,
+    "headroom@headroom-marketplace": true,
+    "ponytail@ponytail": true
   },
   "extraKnownMarketplaces": {
     "addy-agent-skills": {
@@ -66,15 +103,36 @@
         "source": "github",
         "repo": "addyosmani/web-quality-skills"
       }
+    },
+    "caveman": {
+      "source": {
+        "source": "github",
+        "repo": "JuliusBrussee/caveman"
+      }
+    },
+    "headroom-marketplace": {
+      "source": {
+        "source": "github",
+        "repo": "chopratejas/headroom"
+      }
+    },
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
     }
   },
+  "effortLevel": "high",
+  "tui": "fullscreen",
   "skipWorkflowUsageWarning": true,
+  "theme": "dark",
   "preferredNotifChannel": "ghostty",
   "remoteControlAtStartup": true,
   "agentPushNotifEnabled": true,
-  "defaultModel": "agentic",
+  "defaultModel": "max",
   "defaultProvider": "litellm",
-  "lastChangelogVersion": "0.79.9",
+  "lastChangelogVersion": "0.80.5",
   "packages": [
     "npm:pi-mcp-adapter",
     "npm:pi-web-access",
@@ -83,15 +141,17 @@
     "npm:@aliou/pi-guardrails",
     "npm:pi-ask-user",
     "npm:@jeonghyeon.net/pi-tasks",
-    "npm:@artale/pi-memory"
+    "npm:@artale/pi-memory",
+    "git:github.com/xRyul/pi-nvidia-nim",
+    "git:github.com/apmantza/pi-free",
+    "npm:@robhowley/pi-openrouter",
+    "git:github.com/DietrichGebert/ponytail"
   ],
   "skills": [
     "~/Code/claude-code-config/plugins/shane/skills-audit-business/skills",
     "~/Code/claude-code-config/plugins/shane/skills-design/skills",
-    "~/Code/claude-code-config/plugins/shane/skills-engineering-reference/skills",
     "~/Code/claude-code-config/plugins/shane/skills-meta-utils/skills",
     "~/Code/claude-code-config/plugins/shane/skills-vault-knowledge/skills",
-    "~/Code/claude-code-config/plugins/shane/skills-vault-rituals/skills",
     "~/Code/claude-code-config/plugins/shane/skills-workflows/skills",
     "~/Code/claude-code-config/plugins/shane/skills-writing/skills",
     "~/Code/claude-code-config/plugins/example-skills/skills/skills",
@@ -106,8 +166,7 @@
     }
   },
   "enableInstallTelemetry": false,
-  "defaultThinkingLevel": "xhigh",
+  "defaultThinkingLevel": "high",
   "quietStartup": true,
-  "enableSkillCommands": true,
-  "theme": "dark"
+  "enableSkillCommands": true
 }
