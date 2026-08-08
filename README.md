@@ -63,11 +63,10 @@ This repo doubles as a **Cowork plugin source** (`personal-skills`). It serves t
 - **Claude Code config** — `~/.claude` symlinks here, making all settings, skills, and MCP configs available in every Claude Code session.
 - **Cowork plugin** — the `.claude-plugin/plugin.json` manifest registers this repo as the `personal-skills` plugin, making its skills available to any Cowork-enabled session that installs it.
 
-Skills live in plugin directories under `plugins/shane/<plugin>/skills/<skill>/`. The monolithic `shane-config` plugin has been decomposed into 8 focused plugins (1 private, 7 public) registered in `.claude-plugin/marketplace.json` — 75 skills total:
+Skills live in plugin directories under `plugins/shane/<plugin>/skills/<skill>/`. The monolithic `shane-config` plugin has been decomposed into 7 focused plugins (1 private, 6 public) registered in `.claude-plugin/marketplace.json` — 67 skills total:
 
 - `plugins/shane/skills-design/` — design system + 22 artifact generators + PNG export utility (23 skills)
 - `plugins/shane/skills-vault-knowledge/` — Obsidian access + 21 knowledge-work skills (22 skills)
-- `plugins/shane/skills-engineering-reference/` — TypeScript, vanilla JS, CSS, PHP, web standards, database, dependencies, auth (8 skills)
 - `plugins/shane/skills-workflows/` — 5 `workflow-*` orchestrators + `publish-post`, `agents-md-generator`, `work-tracking` (8 skills)
 - `plugins/shane/skills-vault-rituals/` — `morning`, `eod`, `plan-tomorrow`, `log`, `inbox-process` (5 skills)
 - `plugins/shane/skills-audit-business/` — commercial-grade audit + business-brief skills (5 skills, **PRIVATE**)

@@ -42,7 +42,6 @@ Skills now live at `plugins/shane/<plugin>/skills/<skill>/`:
 - `plugins/shane/skills-vault-knowledge/` — vault knowledge work (obsidian, bloom, connect, etc.)
 - `plugins/shane/skills-vault-rituals/` — daily rituals (morning, eod, log)
 - `plugins/shane/skills-writing/` — humanize + ms-style-pass
-- `plugins/shane/skills-engineering-reference/` — language and standards references
 - `plugins/shane/skills-audit-business/` — commercial-grade audit + brief skills (PRIVATE)
 - `plugins/shane/skills-workflows/` — pipeline orchestrators
 - `plugins/shane/skills-meta-utils/` — compress-prompt, qwen-executor
@@ -75,3 +74,5 @@ At the start of every session, use the obsidian skill to read `Context/accountab
 - Flag tasks that match known avoidance patterns
 - Prioritize work aligned with active OKRs
 - Surface items in patterns.md with 3+ deferrals
+
+@RTK.md
