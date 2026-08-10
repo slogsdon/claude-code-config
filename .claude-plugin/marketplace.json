@@ -37,6 +37,11 @@
       "name": "skills-meta-utils",
       "source": { "source": "github", "repo": "slogsdon/skills-meta-utils" },
       "description": "Meta-utility skills — qwen-executor for local LLM delegation, write-a-skill for authoring new skills to convention"
+    },
+    {
+      "name": "skills-seo",
+      "source": "./plugins/shane/skills-seo",
+      "description": "10 SEO skills over Google Search Console + DataForSEO data — cannibalization finder, striking-distance decoder, decay scanner, intent-mismatch auditor, internal-link reallocator, SERP spy, query clustering, title-tag doctor, ranking-anomaly alerts, weekly report writer"
     }
   ]
 }
