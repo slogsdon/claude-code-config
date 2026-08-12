@@ -88,3 +88,20 @@ chrome/
 
 # Pre-change settings snapshots
 settings.json.bak-*
+
+# ── Live ~/.claude runtime (this repo IS ~/.claude via symlink) ──
+# Deny-by-default for anything Claude Code writes at runtime. The repo is
+# public; these paths carry tokens, prompt history and full transcripts.
+plugins/cache/
+plugins/data/
+plugins/blocklist.json
+plugins/config.json
+plugins/plugin-catalog-cache.json
+plans/
+.cc-writes
+.ponytail-statusline-nudged
+.claude.json
+.claude.json.backup
+*.credentials.json
+**/auth.json
+statsig/

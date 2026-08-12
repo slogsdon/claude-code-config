@@ -1,0 +1,64 @@
+#!/bin/bash
+# Blocks secrets and session data from ever being staged in this repo.
+#
+# This repo is public AND is the live ~/.claude (via symlink), so Claude Code
+# writes tokens, prompt history and full session transcripts straight into the
+# working tree. .gitignore covers the paths we know about today; this hook is
+# the backstop for the ones a future Claude Code version invents.
+#
+# Enabled with: git config core.hooksPath .githooks
+# Bypass (deliberately, and only if you are sure): git commit --no-verify
+
+set -uo pipefail
+
+# Exact paths / prefixes that must never be committed.
+BLOCKED_PATTERNS=(
+  '^auth\.json$'
+  '\.credentials\.json$'
+  '^history\.jsonl$'
+  '^settings\.local\.json$'
+  '^projects/'
+  '^sessions/'
+  '^session-env/'
+  '^shell-snapshots/'
+  '^file-history/'
+  '^statsig/'
+  '^todos/'
+  '^plans/'
+  '^plugins/cache/'
+  '^plugins/data/'
+  '^plugins/marketplaces/'
+  '^plugins/installed_plugins\.json$'
+  '^plugins/known_marketplaces\.json$'
+  '^\.claude\.json'
+  '^stats-cache\.json$'
+  '^telemetry/'
+  '^uploads/'
+  '^backups/'
+)
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[[ -z "$staged" ]] && exit 0
+
+violations=""
+while IFS= read -r file; do
+  for pattern in "${BLOCKED_PATTERNS[@]}"; do
+    if [[ "$file" =~ $pattern ]]; then
+      violations+="  $file"$'\n'
+      break
+    fi
+  done
+done <<< "$staged"
+
+if [[ -n "$violations" ]]; then
+  echo "pre-commit: refusing to commit — these paths carry secrets or session data:" >&2
+  echo "" >&2
+  printf '%s' "$violations" >&2
+  echo "" >&2
+  echo "This repo is public and doubles as the live ~/.claude." >&2
+  echo "Unstage them (git restore --staged <path>) or, if this is genuinely" >&2
+  echo "intended, re-run with --no-verify." >&2
+  exit 1
+fi
+
+exit 0
