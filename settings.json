@@ -1,62 +1,18 @@
 {
-  "env": {
-    "ANTHROPIC_BASE_URL": "http://127.0.0.1:8788",
-    "ENABLE_TOOL_SEARCH": "true"
-  },
   "permissions": {
-    "allow": [
-      "Bash(*)",
-      "Read(*)",
-      "Write(*)",
-      "Edit(*)",
-      "Glob(*)",
-      "Grep(*)",
-      "MultiEdit(*)"
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/*.pem)",
+      "Read(**/id_rsa)",
+      "Read(**/id_ed25519)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/credentials)",
+      "Read(**/.credentials.json)",
+      "Read(**/auth.json)"
     ]
   },
-  "model": "opus",
   "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash /Users/shane/.claude/scripts/sync-memory.sh"
-          }
-        ]
-      },
-      {
-        "matcher": "startup|resume",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/Users/shane/.local/bin/headroom init hook ensure --profile init-user --marker headroom-init-claude",
-            "timeout": 15
-          }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "rtk hook claude"
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/Users/shane/.local/bin/headroom init hook ensure --profile init-user --marker headroom-init-claude",
-            "timeout": 15
-          }
-        ]
-      }
-    ],
     "PostToolUse": [
       {
         "matcher": "Bash",
@@ -70,38 +26,45 @@
       }
     ]
   },
-  "statusLine": {
-    "type": "command",
-    "command": "input=$(cat); cwd=$(echo \"$input\" | jq -r '.workspace.current_dir'); model=$(echo \"$input\" | jq -r '.model.display_name'); dir=$(basename \"$cwd\"); if git -C \"$cwd\" rev-parse --git-dir >/dev/null 2>&1; then branch=$(git -C \"$cwd\" --no-optional-locks branch --show-current 2>/dev/null || echo 'detached'); if [ -n \"$(git -C \"$cwd\" --no-optional-locks status --porcelain 2>/dev/null)\" ]; then dirty='*'; else dirty=''; fi; printf '%s %s %s%s' \"$model\" \"$dir\" \"$branch\" \"$dirty\"; else printf '%s %s' \"$model\" \"$dir\"; fi"
-  },
   "enabledPlugins": {
-    "example-skills@anthropic-agent-skills": true,
+    "loop-and-gate-accountability-kit@loop-and-gate": true,
+    "loop-and-gate-build-kit@loop-and-gate": true,
+    "loop-and-gate-grow-kit@loop-and-gate": true,
     "superpowers@superpowers-marketplace": true,
-    "superpowers-developing-for-claude-code@superpowers-marketplace": true,
     "agent-skills@addy-agent-skills": true,
-    "skills-audit-business@slogsdon-claude-code-config": true,
+    "worktrunk@worktrunk": true,
+    "ponytail@ponytail": true,
+    "web-quality-skills@addy-web-quality-skills": true,
+    "claude-session-driver@superpowers-marketplace": true,
+    "loop-and-gate-foundation@loop-and-gate": true,
+    "makerskills@makerskills": true,
+    "marketing-skills@marketingskills": true,
+    "cybersecurity-skills@cybersecurity-skills": true,
+    "skills-seo@slogsdon-claude-code-config": true,
     "skills-design@slogsdon-claude-code-config": true,
+    "skills-writing@slogsdon-claude-code-config": true,
+    "skills-audit-business@slogsdon-claude-code-config": true,
     "skills-meta-utils@slogsdon-claude-code-config": true,
     "skills-vault-knowledge@slogsdon-claude-code-config": true,
-    "skills-workflows@slogsdon-claude-code-config": true,
-    "skills-writing@slogsdon-claude-code-config": true,
-    "worktrunk@worktrunk": true,
-    "web-quality-skills@addy-web-quality-skills": true,
-    "caveman@caveman": true,
-    "headroom@headroom-marketplace": true,
-    "ponytail@ponytail": true
+    "skills-workflows@slogsdon-claude-code-config": true
   },
   "extraKnownMarketplaces": {
+    "loop-and-gate": {
+      "source": {
+        "source": "github",
+        "repo": "slogsdon/loop-and-gate-foundation"
+      }
+    },
+    "superpowers-marketplace": {
+      "source": {
+        "source": "github",
+        "repo": "obra/superpowers-marketplace"
+      }
+    },
     "addy-agent-skills": {
       "source": {
         "source": "github",
         "repo": "addyosmani/agent-skills"
-      }
-    },
-    "slogsdon-claude-code-config": {
-      "source": {
-        "source": "github",
-        "repo": "slogsdon/claude-code-config"
       }
     },
     "worktrunk": {
@@ -110,76 +73,46 @@
         "repo": "max-sixty/worktrunk"
       }
     },
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    },
     "addy-web-quality-skills": {
       "source": {
         "source": "github",
         "repo": "addyosmani/web-quality-skills"
       }
     },
-    "caveman": {
+    "makerskills": {
       "source": {
         "source": "github",
-        "repo": "JuliusBrussee/caveman"
+        "repo": "coreyhaines31/makerskills"
       }
     },
-    "headroom-marketplace": {
+    "marketingskills": {
       "source": {
         "source": "github",
-        "repo": "chopratejas/headroom"
+        "repo": "coreyhaines31/marketingskills"
       }
     },
-    "ponytail": {
+    "cybersecurity-skills": {
       "source": {
         "source": "github",
-        "repo": "DietrichGebert/ponytail"
+        "repo": "briiirussell/cybersecurity-skills"
+      }
+    },
+    "slogsdon-claude-code-config": {
+      "source": {
+        "source": "github",
+        "repo": "slogsdon/claude-code-config"
       }
     }
   },
-  "effortLevel": "high",
   "tui": "fullscreen",
   "skipWorkflowUsageWarning": true,
-  "theme": "dark",
   "preferredNotifChannel": "ghostty",
   "remoteControlAtStartup": true,
-  "agentPushNotifEnabled": true,
-  "defaultModel": "max",
-  "defaultProvider": "litellm",
-  "lastChangelogVersion": "0.80.5",
-  "packages": [
-    "npm:pi-mcp-adapter",
-    "npm:pi-web-access",
-    "npm:@tmustier/pi-ralph-wiggum",
-    "npm:@tintinweb/pi-subagents",
-    "npm:@aliou/pi-guardrails",
-    "npm:pi-ask-user",
-    "npm:@jeonghyeon.net/pi-tasks",
-    "npm:@artale/pi-memory",
-    "git:github.com/xRyul/pi-nvidia-nim",
-    "git:github.com/apmantza/pi-free",
-    "npm:@robhowley/pi-openrouter",
-    "git:github.com/DietrichGebert/ponytail"
-  ],
-  "skills": [
-    "~/Code/claude-code-config/plugins/shane/skills-audit-business/skills",
-    "~/Code/claude-code-config/plugins/shane/skills-design/skills",
-    "~/Code/claude-code-config/plugins/shane/skills-meta-utils/skills",
-    "~/Code/claude-code-config/plugins/shane/skills-vault-knowledge/skills",
-    "~/Code/claude-code-config/plugins/shane/skills-seo/skills",
-    "~/Code/claude-code-config/plugins/shane/skills-workflows/skills",
-    "~/Code/claude-code-config/plugins/shane/skills-writing/skills",
-    "~/Code/claude-code-config/plugins/example-skills/skills/skills",
-    "~/Code/claude-code-config/plugins/superpowers/skills",
-    "~/Code/claude-code-config/plugins/superpowers-developing-for-claude-code/skills",
-    "~/Code/claude-code-config/plugins/agent-skills/skills"
-  ],
-  "retry": {
-    "enabled": true,
-    "provider": {
-      "timeoutMs": 7200000
-    }
-  },
-  "enableInstallTelemetry": false,
-  "defaultThinkingLevel": "high",
-  "quietStartup": true,
-  "enableSkillCommands": true
+  "agentPushNotifEnabled": true
 }
