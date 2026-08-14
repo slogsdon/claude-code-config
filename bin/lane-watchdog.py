@@ -25,11 +25,13 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 import urllib.error
 import urllib.request
 
 BB_ENV = os.path.expanduser("~/.bb/env.json")
+NOTIFY = os.path.expanduser("~/Code/claude-code-config/bin/notify.sh")
 TIMEOUT = 20
 
 # OpenRouter: dollars remaining before the account simply stops working.
@@ -108,6 +110,31 @@ def check_zen(key: str, alerts: list[str]) -> None:
             )
 
 
+def push(alerts: list[str]) -> bool:
+    """Send the alerts to Shane's phone. Printing alone is not enough: bb has no
+    notification system, so stdout only lands in a run record nobody is watching.
+
+    Priority tracks the worst line — a depleting OpenRouter balance is the only
+    thing here that stops a lane working, so it outranks a plan window filling up."""
+    joined = "\n".join(alerts)
+    if any(a.startswith("CRITICAL") for a in alerts):
+        priority = "urgent"
+    elif any(a.startswith("WARNING") for a in alerts):
+        priority = "high"
+    else:
+        priority = "default"
+    try:
+        subprocess.run(
+            [NOTIFY, joined, "Lane watchdog", priority],
+            check=True, capture_output=True, text=True, timeout=30,
+        )
+        return True
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
+        detail = getattr(exc, "stderr", "") or str(exc)
+        print(f"notify FAILED: {str(detail).strip()[:120]}")
+        return False
+
+
 def main() -> int:
     keys = load_keys()
     alerts: list[str] = []
@@ -115,7 +142,12 @@ def main() -> int:
     check_zen(keys.get("OPENCODE_API_KEY", ""), alerts)
     for line in alerts:
         print(line)
-    return 0
+    if not alerts:
+        return 0
+    # A watchdog that detects correctly but cannot deliver is not working. Exit
+    # non-zero so the run shows failed in bb rather than looking like a clean
+    # alert — a red run is the only signal left when the notifier itself is down.
+    return 0 if push(alerts) else 1
 
 
 if __name__ == "__main__":
