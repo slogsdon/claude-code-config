@@ -131,6 +131,77 @@ def skill_roots(enabled: set[str]) -> list[tuple[str, Path]]:
     return sorted(roots.items())
 
 
+ASSET_REF = re.compile(
+    r"((?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]+\.(?:md|py|sh|json|yaml|yml|txt))"
+)
+
+
+def link_skill(dest: Path, src: Path) -> int:
+    """Materialise one skill as a real directory of symlinks, not a symlink to the
+    skill directory.
+
+    A bare directory symlink looks tidy and quietly breaks skills whose SKILL.md
+    references a sibling asset. Those references resolve relative to the SKILL.md,
+    but the assets live one or two levels up — `references/` and `templates/` at
+    the plugin root, `_lib/` beside the skill inside `skills/`. Claude Code
+    resolves them because it knows the plugin layout; a harness handed a lone
+    skill directory does not, so the skill loads and its checklists silently do
+    not.
+
+    Every leaf is still a symlink to the plugin's own copy, so there is exactly
+    one canonical version of each file and no drift. Returns the number of asset
+    shims added.
+    """
+    dest.mkdir(parents=True)
+    for entry in src.iterdir():
+        (dest / entry.name).symlink_to(entry)
+
+    skill_md = src / "SKILL.md"
+    text = skill_md.read_text(encoding="utf-8", errors="ignore")
+    plugin_root = Path(str(src).split("/skills/")[0])
+    skills_root = plugin_root / "skills"
+
+    shims = 0
+    for ref in sorted({m.group(1) for m in ASSET_REF.finditer(text)}):
+        # A ../ reference escapes the skill directory. In the flat set layout its
+        # parent is the set root, so a sibling skill in the same set already
+        # satisfies it — but a shared file at the plugin root does not, and that
+        # is how skills-design refers to design-principles.md et al. Shim those
+        # into the set root.
+        if ref.startswith("../"):
+            tail = ref[3:]
+            if tail.startswith("../"):
+                continue  # deeper escapes are not a layout we produce
+            if (dest.parent / tail).exists():
+                continue
+            head = tail.split("/")[0]
+            for base in (plugin_root, skills_root):
+                if (base / tail).exists():
+                    link = dest.parent / head
+                    if not link.exists():
+                        link.symlink_to(base / head)
+                        shims += 1
+                    break
+            continue
+
+        if (dest / ref).exists():
+            continue
+        # Only the first path segment needs shimming — link that, and everything
+        # underneath comes with it.
+        head = ref.split("/")[0]
+        if (dest / head).exists():
+            continue
+        for base in (plugin_root, skills_root):
+            candidate = base / head
+            # Require the full reference to resolve, so a coincidental directory
+            # name does not satisfy a reference to something else.
+            if candidate.exists() and (base / ref).exists():
+                (dest / head).symlink_to(candidate)
+                shims += 1
+                break
+    return shims
+
+
 def find_skill(name: str, roots: list[tuple[str, Path]]) -> tuple[str, Path] | None:
     for plugin, root in roots:
         for cand in root.rglob(name):
@@ -157,17 +228,17 @@ def main() -> int:
         if target.exists():
             shutil.rmtree(target)
         target.mkdir(parents=True)
-        linked = 0
+        linked = shimmed = 0
         for skill in members:
             hit = find_skill(skill, roots)
             if hit is None:
                 missing.append(f"{set_name}/{skill}")
                 continue
             plugin, src = hit
-            (target / skill).symlink_to(src)
+            shimmed += link_skill(target / skill, src)
             provenance[f"{set_name}/{skill}"] = plugin
             linked += 1
-        print(f"  {set_name:<8} {linked:>3} linked")
+        print(f"  {set_name:<8} {linked:>3} linked, {shimmed:>2} asset shims")
 
     print("\nsources used:")
     counts: dict[str, int] = {}
