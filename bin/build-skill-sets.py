@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 import shutil
 import sys
 from pathlib import Path
@@ -214,6 +215,69 @@ def find_skill(name: str, roots: list[tuple[str, Path]]) -> tuple[str, Path] | N
     return None
 
 
+CODEX_SKILLS = HOME / ".codex" / "skills"
+NOTIFY = HOME / "Code" / "claude-code-config" / "bin" / "notify.sh"
+
+
+def broken_links() -> list[Path]:
+    """Every set/codex symlink whose target no longer exists.
+
+    This is not hypothetical. Plugins with no versionless marketplace copy
+    (superpowers, the loop-and-gate kits) are only materialised under
+    cache/<market>/<plugin>/<version>/, so their links carry a version in the
+    path and a plugin upgrade moves the directory out from under them. Nothing
+    errors — Codex and pi just quietly stop seeing those skills."""
+    out: list[Path] = []
+    for base in (OUT, CODEX_SKILLS):
+        if not base.exists():
+            continue
+        for path in base.rglob("*"):
+            if path.is_symlink() and not path.exists():
+                out.append(path)
+    return out
+
+
+def relink_codex() -> int:
+    """Point ~/.codex/skills at the SET directories, not the plugin's skill dirs,
+    so Codex inherits the asset shims. Leaves .system and any codex-only skill
+    (no plugin source) untouched."""
+    linked = 0
+    for link in CODEX_SKILLS.iterdir():
+        if link.is_symlink():
+            link.unlink()
+    for set_name in ("shared", "vault"):
+        for src in sorted((OUT / set_name).iterdir()):
+            dest = CODEX_SKILLS / src.name
+            if dest.exists():
+                continue
+            dest.symlink_to(src)
+            linked += 1
+    return linked
+
+
+def heal() -> int:
+    """Silent when healthy; rebuild and report when links have rotted.
+
+    Intended for an unattended run, so it says nothing on a good day."""
+    broken = broken_links()
+    if not broken:
+        return 0
+    names = sorted({p.name for p in broken})
+    print(f"{len(broken)} broken skill links detected: {', '.join(names[:8])}")
+    main()
+    relink_codex()
+    still = broken_links()
+    if still:
+        print(f"STILL BROKEN after rebuild: {len(still)}")
+    msg = (
+        f"Repaired {len(broken)} broken skill links after a plugin update "
+        f"({', '.join(names[:5])}…). Codex and pi had stopped seeing them."
+    )
+    if NOTIFY.exists():
+        subprocess.run([str(NOTIFY), msg, "Skill sets", "default"], check=False)
+    return 1 if still else 0
+
+
 def main() -> int:
     enabled = enabled_plugins()
     roots = skill_roots(enabled)
@@ -257,4 +321,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(heal() if "--heal" in sys.argv else main())
