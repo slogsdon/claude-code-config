@@ -123,9 +123,16 @@ def push(alerts: list[str]) -> bool:
         priority = "high"
     else:
         priority = "default"
+    # Tapping an OpenRouter alert should land on the page that fixes it. Zen
+    # windows get no link: nothing there is actionable, you just wait.
+    click = (
+        "https://openrouter.ai/credits"
+        if any("OpenRouter" in a for a in alerts)
+        else ""
+    )
     try:
         subprocess.run(
-            [NOTIFY, joined, "Lane watchdog", priority],
+            [NOTIFY, joined, "Lane watchdog", priority, click],
             check=True, capture_output=True, text=True, timeout=30,
         )
         return True
