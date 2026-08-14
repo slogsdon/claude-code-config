@@ -201,7 +201,7 @@ models:
     context_window: 131072  # bumped 64K -> 128K 2026-05-24 — MoE absorbs KV growth without losing tps
     ollama_max: 262144
     input: [text, image]
-    extra_flags: "--chat-template-file /Users/shane/.config/llama-swap/templates/chat_template.jinja"  # froggeric fixed qwen3.5/3.6 template (v21) — also applies to reasoning/*-judge (shared id)
+    extra_flags: "--cache-type-k q8_0 --cache-type-v q8_0 --chat-template-file /Users/shane/.config/llama-swap/templates/chat_template.jinja"  # q8_0 KV quant (halves KV cache, needs -fa on) + froggeric fixed qwen3.5/3.6 template (v21) — also applies to reasoning/*-judge (shared id)
     pi_name: Max tier — best local quality / long context (qwen3.6 35B MoE — vision-capable)
     pi_thinking_map: true
     hermes_context_length: 131072
