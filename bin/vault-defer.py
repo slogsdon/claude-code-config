@@ -19,9 +19,17 @@ back byte-identical, and every `match` must resolve to exactly one open row. If
 either check fails the script writes nothing and exits non-zero, so the failure
 mode is "declined, and here is why" rather than a mangled log.
 
+It also scaffolds the weekly review note, for the same reason. An agent
+assembling that template in a shell corrupted one: a raw apostrophe in
+"Any pattern I'm noticing" truncated the argument mid-string, and the
+[[wikilinks]] were flattened to plain text, silently severing the vault graph.
+Python passes the body as a single argv element, so neither can happen here.
+
 Usage:
-    vault-defer.py verdict.json          apply and write
-    vault-defer.py verdict.json --dry-run   report what would change, write nothing
+    vault-defer.py verdict.json                   apply row math and write
+    vault-defer.py verdict.json --dry-run         report what would change, write nothing
+    vault-defer.py weekly-scaffold 2026-W34 2026-08-17   create the week note if absent
+    vault-defer.py weekly-scaffold 2026-W34 2026-08-17 --dry-run
 
 Verdict shape:
     {
@@ -47,10 +55,19 @@ ALERT_AT = 3
 
 
 def obsidian(*args: str) -> str:
+    """Run the CLI and refuse to treat a failure message as note content.
+
+    The CLI exits 0 even when a note is missing, printing `Error: File "x" not
+    found.` on stdout. A plain returncode check therefore reads that sentence
+    back as if it were the note, which is how a missing file turns into silently
+    corrupt output. Check the text, not just the exit code."""
     r = subprocess.run(["obsidian", *args], capture_output=True, text=True)
+    out = r.stdout
     if r.returncode != 0:
-        die(f"obsidian {args[0]} failed: {(r.stderr or r.stdout).strip()[:200]}")
-    return r.stdout
+        die(f"obsidian {args[0]} failed: {(r.stderr or out).strip()[:200]}")
+    if out.lstrip().startswith("Error:"):
+        die(f"obsidian {args[0]} reported: {out.strip()[:200]}")
+    return out
 
 
 def die(msg: str) -> None:
@@ -96,12 +113,98 @@ def find_row(lines: list[str], span: range, needle: str) -> int:
     return hits[0]
 
 
+WEEKLY_TEMPLATE = """---
+date: {monday}
+week: {week}
+type: weekly-review
+---
+
+# Week of {pretty}
+
+## What happened this week?
+<!-- 3 bullets max. Captures, not analysis. -->
+-
+-
+-
+
+## What did I learn or realize?
+<!-- One insight is enough. -->
+
+
+## What drained me / what energized me?
+**Drained:**
+
+**Energized:**
+
+## Any pattern I'm noticing about myself?
+<!-- Optional. Link to [[How I Think]] if it's worth adding there. -->
+
+
+## One thing I want to be more intentional about next week
+
+
+---
+*Filed in [[Weekly Reviews]]*
+"""
+
+MONTHS = ("January February March April May June July August September "
+          "October November December").split()
+
+
+def weekly_scaffold(week: str, monday: str, dry: bool) -> None:
+    if not re.fullmatch(r"\d{4}-W\d{2}", week):
+        die("week must look like 2026-W34")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", monday):
+        die("monday must be YYYY-MM-DD")
+
+    path = f"Reflections/{week}.md"
+    # Identity check, not an emptiness check: the CLI exits 0 and prints an
+    # "Error: ... not found." line for a missing note, and a fuzzy `file=`
+    # lookup can resolve to a different note entirely. The note counts as
+    # existing only if what came back carries this week's own frontmatter.
+    probe = subprocess.run(["obsidian", "read", f"path={path}"],
+                           capture_output=True, text=True).stdout
+    if f"week: {week}" in probe:
+        print(json.dumps({"ok": True, "created": False, "path": path,
+                          "reason": "note already exists"}, indent=1))
+        return
+
+    y, m, d = (int(x) for x in monday.split("-"))
+    body = WEEKLY_TEMPLATE.format(monday=monday, week=week,
+                                  pretty=f"{MONTHS[m - 1]} {d}, {y}")
+
+    if dry:
+        print(json.dumps({"ok": True, "created": False, "path": path,
+                          "dryRun": True, "bytes": len(body)}, indent=1))
+        return
+
+    r = subprocess.run(["obsidian", "create", f"path={path}", f"content={body}"],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        die(f"create failed: {(r.stderr or r.stdout).strip()[:200]}")
+    # Trust nothing: the whole point of this function is that the write is exact.
+    back = obsidian("read", f"file={week}")
+    for probe in ("## Any pattern I'm noticing about myself?",
+                  "[[How I Think]]", "[[Weekly Reviews]]", f"week: {week}"):
+        if probe not in back:
+            die(f"write verification failed — {probe!r} missing from the created note")
+    print(json.dumps({"ok": True, "created": True, "path": path,
+                      "bytes": len(body)}, indent=1))
+
+
 def main() -> None:
     argv = sys.argv[1:]
     dry = "--dry-run" in argv
     argv = [a for a in argv if a != "--dry-run"]
     if not argv:
-        die("usage: vault-defer.py verdict.json [--dry-run]")
+        die("usage: vault-defer.py verdict.json [--dry-run] | "
+            "vault-defer.py weekly-scaffold <YYYY-Www> <monday> [--dry-run]")
+
+    if argv[0] == "weekly-scaffold":
+        if len(argv) != 3:
+            die("usage: vault-defer.py weekly-scaffold <YYYY-Www> <monday YYYY-MM-DD>")
+        weekly_scaffold(argv[1], argv[2], dry)
+        return
 
     verdict = json.load(open(argv[0]))
     date = verdict.get("date")
