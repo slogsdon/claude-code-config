@@ -99,6 +99,22 @@ def strike(cell: str) -> str:
     return f" ~~{body}~~ " if body and not struck(cell) else cell
 
 
+def cell_text(value: str, field: str) -> str:
+    """Reject verdict text that would break out of its table cell.
+
+    Everything the agent supplies lands between two `|` characters. A stray pipe
+    silently adds a column and a newline silently adds a row, and either one
+    shifts the count column so the NEXT run reads the wrong number and dies on a
+    non-numeric count. Refuse rather than escape: rewriting the user's own words
+    to make them fit is a worse failure than declining."""
+    text = str(value)
+    bad = [name for ch, name in (("|", "pipe"), ("\n", "newline"), ("\r", "carriage return"))
+           if ch in text]
+    if bad:
+        die(f"{field} contains a {', '.join(bad)}, which would break the table row: {text[:80]!r}")
+    return text.strip()
+
+
 def find_row(lines: list[str], span: range, needle: str) -> int:
     """Exactly one OPEN (non-struck) row whose task cell contains `needle`."""
     hits = [
@@ -233,7 +249,7 @@ def main() -> None:
         c[1] = f" {count} "
         c[2] = f" {date} "
         if len(c) > 4 and item.get("note"):
-            c[4] = f" {item['note']} "
+            c[4] = f" {cell_text(item['note'], 'deferred note')} "
         lines[i] = rebuild(c)
         touched.append({"task": c[0].strip(), "action": "deferred", "count": count})
         if count >= ALERT_AT:
@@ -245,14 +261,18 @@ def main() -> None:
         for k in range(4):
             if k < len(c):
                 c[k] = strike(c[k])
-        if len(c) > 4:
-            c[4] = f" {item.get('note', '')} "
+        # Only overwrite the Notes cell when the verdict actually supplies one.
+        # An unconditional assignment erases the row's existing explanation and
+        # history whenever `note` is omitted, and this log is the audit trail.
+        if len(c) > 4 and item.get("note"):
+            c[4] = f" {cell_text(item['note'], 'completed note')} "
         lines[i] = rebuild(c)
         touched.append({"task": c[0].strip(), "action": "completed"})
 
     for item in verdict.get("new", []):
-        row = rebuild([f" {item['task']} ", " 1 ", f" {date} ",
-                       f" {item.get('category', '')} ", f" {item.get('note', '')} "])
+        row = rebuild([f" {cell_text(item['task'], 'new task')} ", " 1 ", f" {date} ",
+                       f" {cell_text(item.get('category', ''), 'new category')} ",
+                       f" {cell_text(item.get('note', ''), 'new note')} "])
         appended.append(row)
         touched.append({"task": item["task"], "action": "new", "count": 1})
 

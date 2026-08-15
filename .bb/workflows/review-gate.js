@@ -130,7 +130,14 @@ const reviews = [
 
 if (reviews.length === 0) throw new Error("no reviewer ran — check lane routing");
 
-const verdicts = reviews.map((r) => r.verdict);
+// A reviewer's own summary word is the weakest part of its answer: a
+// schema-valid `verdict: "pass"` carrying a populated `blocking` array would
+// otherwise let a named, concrete defect through the gate. The findings are the
+// evidence, so derive the verdict from them and let the reviewer's word only
+// ever make the gate stricter, never looser.
+const verdicts = reviews.map((r) =>
+  r.verdict === "block" || (r.blocking || []).length > 0 ? "block" : "pass",
+);
 const blocked = verdicts.includes("block");
 const disagree = reviews.length > 1 && new Set(verdicts).size > 1;
 

@@ -177,10 +177,21 @@ Mark a criterion met only if you confirmed it yourself. If you could not check o
   },
 );
 
+// A schema-valid `{passed: true, results: []}` would otherwise read as "all
+// criteria met", so an empty or short result set is the strongest failure
+// signal here, not a pass: the verifier answered without doing the work.
+// Count coverage against the plan rather than trusting `passed`.
+const covered = new Set(verdict.results.map((r) => r.criterion));
+const unchecked = plan.steps.filter((s) => !covered.has(s.criterion));
 const unmet = verdict.results.filter((r) => !r.met);
-log(unmet.length === 0 ? "verify: all criteria met" : `verify: ${unmet.length} unmet`);
+const failed = unmet.length > 0 || unchecked.length > 0;
+
+if (unchecked.length > 0) {
+  log(`verify: ${unchecked.length} criterion/criteria never reported on — treating as unmet`);
+}
+log(failed ? `verify: ${unmet.length} unmet, ${unchecked.length} unchecked` : "verify: all criteria met");
 
 // One pass, no repair loop. If Verify failing should send work back to Build,
 // wrap Build and Verify in a `while` with a bounded attempt counter; the plan
 // and the unmet findings are already the prompt for it.
-return { task, plan, build, verdict, unmet };
+return { task, plan, build, verdict, passed: !failed, unmet, unchecked };
