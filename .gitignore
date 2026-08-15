@@ -9,6 +9,7 @@ bin/*
 !bin/build-skill-sets.py
 !bin/lane-watchdog.py
 !bin/notify.sh
+!bin/vault-defer.py
 pi-crash.log
 shell-snapshots/
 statsig/
