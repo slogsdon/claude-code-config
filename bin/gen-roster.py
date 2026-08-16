@@ -101,6 +101,10 @@ def cloud_litellm_entry(m: dict) -> str:
     Unlike llama-swap-backed locals, cloud entries carry the upstream provider
     slug directly and read their key from the environment. Optional OpenRouter-
     side fallback chain and per-request price ceiling are nested under extra_body.
+
+    Providers LiteLLM has no built-in route for (OpenCode Zen) declare an
+    `api_base` and use an `openai/<model>` slug, so LiteLLM treats them as a
+    generic OpenAI-compatible endpoint.
     """
     lines = [
         f"  - model_name: {m['alias']}",
@@ -108,6 +112,8 @@ def cloud_litellm_entry(m: dict) -> str:
         f"      model: {m['slug']}",
         f"      api_key: os.environ/{m['api_key_env']}",
     ]
+    if m.get("api_base"):
+        lines.append(f"      api_base: {m['api_base']}")
     fallbacks = m.get("fallbacks") or []
     max_price = m.get("max_price")
     if fallbacks or max_price is not None:

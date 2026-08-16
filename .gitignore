@@ -6,6 +6,10 @@ auth.json
 bin/*
 !bin/gen-roster.sh
 !bin/gen-roster.py
+!bin/build-skill-sets.py
+!bin/lane-watchdog.py
+!bin/notify.sh
+!bin/vault-defer.py
 pi-crash.log
 shell-snapshots/
 statsig/

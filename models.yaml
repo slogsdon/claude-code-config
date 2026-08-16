@@ -201,7 +201,7 @@ models:
     context_window: 131072  # bumped 64K -> 128K 2026-05-24 — MoE absorbs KV growth without losing tps
     ollama_max: 262144
     input: [text, image]
-    extra_flags: "--chat-template-file /Users/shane/.config/llama-swap/templates/chat_template.jinja"  # froggeric fixed qwen3.5/3.6 template (v21) — also applies to reasoning/*-judge (shared id)
+    extra_flags: "--cache-type-k q8_0 --cache-type-v q8_0 --chat-template-file /Users/shane/.config/llama-swap/templates/chat_template.jinja"  # q8_0 KV quant (halves KV cache, needs -fa on) + froggeric fixed qwen3.5/3.6 template (v21) — also applies to reasoning/*-judge (shared id)
     pi_name: Max tier — best local quality / long context (qwen3.6 35B MoE — vision-capable)
     pi_thinking_map: true
     hermes_context_length: 131072
@@ -670,6 +670,11 @@ judge_aliases:
 # Pi (models.json) scaffolding — provider settings and workflow routing that are
 # Pi-specific (not per-model). baseUrl comes from proxy.base_url above.
 pi:
+  # Default model id for pi sessions without an explicit --model selection
+  # (deepseek 4 flash = cloud_models.bulk-primary, openai/deepseek-v4-flash via
+  # the OpenCode Zen Go endpoint). Applied to ~/.pi/agent/settings.json by
+  # scripts/set-pi-defaults.sh; the model itself is defined under cloud_models.
+  default_model: bulk-primary
   comment: >-
     Pi-compatible custom provider config. GENERATED from
     ~/Code/claude-code-config/models.yaml by bin/gen-roster.py — do not hand-edit;
@@ -771,6 +776,135 @@ cloud_models:
     pi_name: "Exec (NIM fast)"
     free: true
     free_eligible: true
+
+  # ── OpenCode Zen "Go" tier (paid, $10/mo) — added 2026-08-14 ──────────────────
+  # Reached as a generic OpenAI-compatible endpoint: LiteLLM has no built-in Zen
+  # provider, so these use an openai/<model> slug plus api_base (see
+  # cloud_litellm_entry in bin/gen-roster.py). Requires OPENCODE_API_KEY in
+  # otel-local-ai/.env AND the passthrough in docker-compose.yml, then a container
+  # recreate — a running container will not pick the key up.
+  #
+  # Endpoint choice is NOT cosmetic: verified 2026-08-14, kimi-k2.7-code and
+  # mimo-v2.5 return 400 "messages must not be empty" on Zen's Anthropic-compat
+  # /v1/messages shim with a populated array. All five work on
+  # /v1/chat/completions, which is what these entries use.
+  #
+  # Paid tier, so free:false — these are the vault-safe cloud lane.
+  # Context windows are UNVERIFIED: Zen's /models advertises only id/owned_by.
+  #
+  # OPERATIONAL: every Zen Go model here is a reasoning model, and reasoning is
+  # billed against max_tokens BEFORE any visible content. A small max_tokens
+  # returns HTTP 200 with an EMPTY content string and finish_reason "length" —
+  # a silent failure, not an error. Measured 2026-08-14 on glm-5.2 for a
+  # one-word reply: 64 tokens -> empty, 300 -> "ok" after 129 completion tokens.
+  # Budget generously on these aliases; do not tune max_tokens down to save cost.
+  # Note the models split on how they report it: glm-5.2 and deepseek-v4-flash
+  # use `reasoning_content`, while kimi/minimax/mimo report `reasoning_tokens`.
+  - alias: exec-primary
+    slug: openai/glm-5.2   # verified 2026-08-14 (200 via /v1/chat/completions)
+    api_base: https://opencode.ai/zen/go/v1
+    api_key_env: OPENCODE_API_KEY
+    context_window: 131072   # UNVERIFIED — Zen does not advertise; conservative floor
+    reasoning: true   # verified 2026-08-14: emits reasoning_content, not reasoning_tokens
+    input: [text]
+    role_label: "Zen Go executor (primary)"
+    pi_name: "Exec (Go glm)"
+    free: false
+    free_eligible: false
+
+  - alias: exec-fallback-1
+    slug: openai/kimi-k2.7-code   # verified 2026-08-14 (200; 400 on /v1/messages)
+    api_base: https://opencode.ai/zen/go/v1
+    api_key_env: OPENCODE_API_KEY
+    context_window: 131072   # UNVERIFIED
+    reasoning: true   # reasoning_tokens present in usage
+    input: [text]
+    role_label: "Zen Go executor (fallback 1)"
+    pi_name: "Exec (Go kimi)"
+    free: false
+    free_eligible: false
+
+  - alias: exec-fallback-2
+    slug: openai/minimax-m3   # verified 2026-08-14 (200)
+    api_base: https://opencode.ai/zen/go/v1
+    api_key_env: OPENCODE_API_KEY
+    context_window: 131072   # UNVERIFIED
+    reasoning: true   # verified 2026-08-14: 20 reasoning_tokens on a 1-word reply
+    input: [text]
+    role_label: "Zen Go executor (fallback 2)"
+    pi_name: "Exec (Go minimax)"
+    free: false
+    free_eligible: false
+
+  - alias: bulk-primary
+    slug: openai/deepseek-v4-flash   # verified 2026-08-14 after China-region opt-in
+    api_base: https://opencode.ai/zen/go/v1
+    api_key_env: OPENCODE_API_KEY
+    context_window: 131072   # UNVERIFIED
+    reasoning: true   # emits reasoning_content
+    input: [text]
+    role_label: "Zen Go bulk (primary)"
+    pi_name: "Bulk (Go deepseek)"
+    free: false
+    free_eligible: false
+
+  - alias: bulk-fallback-1
+    slug: openai/mimo-v2.5   # verified 2026-08-14 (200; 400 on /v1/messages)
+    api_base: https://opencode.ai/zen/go/v1
+    api_key_env: OPENCODE_API_KEY
+    context_window: 131072   # UNVERIFIED
+    reasoning: true   # reasoning_tokens present in usage
+    input: [text]
+    role_label: "Zen Go bulk (fallback 1)"
+    pi_name: "Bulk (Go mimo)"
+    free: false
+    free_eligible: false
+
+  # ── OpenRouter free auto-router ───────────────────────────────────────────────
+  # free:true. Routing rule, per Shane 2026-08-14 — narrower than the blanket
+  # "never route private work to free" note at the top of this section:
+  #   ALLOWED  — work destined to be open source (loop-and-gate kits,
+  #              claude-code-config). Private-for-now is not the test; destination is.
+  #   FORBIDDEN — truly private work: LeadSurface implementation, vault notes.
+  # Vault work does NOT need a frontier model, only a non-free one: the cheapest
+  # Zen Go alias (bulk-primary / auto-fallback) is an acceptable vault target.
+  #
+  # Verified 2026-08-14: `openrouter/free` is a real slug and resolved to
+  # google/gemma-4-26b-a4b-it:free. Which model serves is not stable — the router
+  # picks, so capability varies run to run.
+  - alias: bulk-fallback-2
+    slug: openrouter/openrouter/free   # verified 2026-08-14 (200 via OpenRouter API)
+    api_key_env: OPENROUTER_API_KEY
+    context_window: 32768   # UNVERIFIED — varies with whichever free model is routed
+    reasoning: false
+    input: [text]
+    role_label: "OpenRouter free auto-router (bulk floor)"
+    pi_name: "Bulk (OR free)"
+    free: true
+    free_eligible: true
+
+  - alias: auto-primary
+    slug: openrouter/openrouter/free
+    api_key_env: OPENROUTER_API_KEY
+    context_window: 32768   # UNVERIFIED
+    reasoning: false
+    input: [text]
+    role_label: "Automation lane (free) — NOT vault-safe"
+    pi_name: "Auto (OR free)"
+    free: true
+    free_eligible: true
+
+  - alias: auto-fallback
+    slug: openai/deepseek-v4-flash
+    api_base: https://opencode.ai/zen/go/v1
+    api_key_env: OPENCODE_API_KEY
+    context_window: 131072   # UNVERIFIED
+    reasoning: true
+    input: [text]
+    role_label: "Automation lane (paid, vault-safe)"
+    pi_name: "Auto (Go deepseek)"
+    free: false
+    free_eligible: false
 
   # ── Dormant OpenRouter PAID tier — enable ONLY after adding OpenRouter credits ──
   # OR account is free-tier/no-credits (2026-07-02); these paid slugs 404/reject and fall back

@@ -154,6 +154,146 @@
           ],
           "contextWindow": 65536,
           "maxTokens": 16384
+        },
+        {
+          "id": "ornith-9b",
+          "name": "Eval — Ornith-1.0 9B dense agentic coder (Q8_0)",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 32768,
+          "maxTokens": 16384
+        },
+        {
+          "id": "ornith-35b",
+          "name": "Eval — Ornith-1.0 35B MoE agentic coder (Q4_K_M)",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 32768,
+          "maxTokens": 16384
+        },
+        {
+          "id": "nex-n2-mini",
+          "name": "Eval — Nex-N2-mini 35B MoE agentic (Q4_K_M)",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 32768,
+          "maxTokens": 16384
+        },
+        {
+          "id": "plan-frontier",
+          "name": "Planner (NIM)",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 131072,
+          "maxTokens": 16384
+        },
+        {
+          "id": "exec-cloud",
+          "name": "Exec (NIM strong)",
+          "reasoning": false,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 131072,
+          "maxTokens": 16384
+        },
+        {
+          "id": "exec-free",
+          "name": "Exec (NIM fast)",
+          "reasoning": false,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 131072,
+          "maxTokens": 16384
+        },
+        {
+          "id": "exec-primary",
+          "name": "Exec (Go glm)",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 131072,
+          "maxTokens": 16384
+        },
+        {
+          "id": "exec-fallback-1",
+          "name": "Exec (Go kimi)",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 131072,
+          "maxTokens": 16384
+        },
+        {
+          "id": "exec-fallback-2",
+          "name": "Exec (Go minimax)",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 131072,
+          "maxTokens": 16384
+        },
+        {
+          "id": "bulk-primary",
+          "name": "Bulk (Go deepseek)",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 131072,
+          "maxTokens": 16384
+        },
+        {
+          "id": "bulk-fallback-1",
+          "name": "Bulk (Go mimo)",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 131072,
+          "maxTokens": 16384
+        },
+        {
+          "id": "bulk-fallback-2",
+          "name": "Bulk (OR free)",
+          "reasoning": false,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 32768,
+          "maxTokens": 16384
+        },
+        {
+          "id": "auto-primary",
+          "name": "Auto (OR free)",
+          "reasoning": false,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 32768,
+          "maxTokens": 16384
+        },
+        {
+          "id": "auto-fallback",
+          "name": "Auto (Go deepseek)",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 131072,
+          "maxTokens": 16384
         }
       ]
     }

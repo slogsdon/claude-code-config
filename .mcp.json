@@ -1,5 +1,9 @@
 {
   "mcpServers": {
+    "safari": {
+      "command": "/Users/shane/.local/bin/safari-mcp",
+      "args": []
+    },
     "ollama-agent": {
       "command": "/opt/homebrew/bin/python3.13",
       "args": ["/Users/shane/Code/claude-code-config/mcp-servers/ollama-agent/server.py"],
