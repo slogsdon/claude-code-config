@@ -8,12 +8,29 @@ Personal configuration repository for Claude Code with custom agents, coding sta
 
 - **`CLAUDE.md`** - Global coding standards, preferences, and workflow automation
 - **`AGENTS.md`** - Agent-facing copy of the same context
+- **`DEFAULT-HARNESS.md`** - Default harness/model decision (pi + deepseek 4 flash) and routing exceptions
 - **`.mcp.json`** - MCP server configuration (registered at user scope via `install.sh`)
 - **`.claude-plugin/`** - `marketplace.json` and `plugin.json` defining the plugin marketplace
 - **`plugins/shane/`** - 8 plugin submodules (each is its own GitHub repo)
 - **`mcp-servers/`** - Local MCP server source (currently `ollama-agent`)
-- **`scripts/`** - Repo utilities (`build-plugin.sh`, `sync-memory.sh`, `gemma4-agent`, `gemma4-bench`)
+- **`scripts/`** - Repo utilities (`build-plugin.sh`, `sync-memory.sh`, `set-pi-defaults.sh`, `gemma4-agent`, `gemma4-bench`)
 - **`extensions/`** - Auxiliary configs (`guardrails.json`, `obsidian-memory.ts`)
+
+## Default Harness & Model
+
+The default across all sessions is **pi + deepseek 4 flash** (`bulk-primary` =
+`openai/deepseek-v4-flash` via the OpenCode Zen Go lane). Decision record,
+wiring, exceptions (leadsurface → claude-code, vault work stays on paid lanes),
+and verification steps: [`DEFAULT-HARNESS.md`](DEFAULT-HARNESS.md).
+
+Apply the pi-side defaults once per machine:
+
+```sh
+scripts/set-pi-defaults.sh   # idempotent; --check to inspect without writing
+```
+
+Chat sessions can delegate to child threads or workflows via the
+[`escalate`](skills/escalate/SKILL.md) skill.
 
 ## MCP Servers
 

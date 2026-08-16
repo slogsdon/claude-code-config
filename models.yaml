@@ -670,6 +670,11 @@ judge_aliases:
 # Pi (models.json) scaffolding — provider settings and workflow routing that are
 # Pi-specific (not per-model). baseUrl comes from proxy.base_url above.
 pi:
+  # Default model id for pi sessions without an explicit --model selection
+  # (deepseek 4 flash = cloud_models.bulk-primary, openai/deepseek-v4-flash via
+  # the OpenCode Zen Go endpoint). Applied to ~/.pi/agent/settings.json by
+  # scripts/set-pi-defaults.sh; the model itself is defined under cloud_models.
+  default_model: bulk-primary
   comment: >-
     Pi-compatible custom provider config. GENERATED from
     ~/Code/claude-code-config/models.yaml by bin/gen-roster.py — do not hand-edit;
