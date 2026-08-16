@@ -98,7 +98,9 @@ sys.stdout.buffer.write(b'\x00'.join(p.encode() for p in parts) + b'\x00')
   fi
 
   # Register the server (use -- to prevent args like -y being parsed as claude flags)
-  if claude mcp add --scope user "${env_flags[@]+"${env_flags[@]}"}" "$name" -- "$server_command" "${server_args[@]+"${server_args[@]}"}"; then
+  # Note: name must precede -e flags; claude mcp add's -e is variadic (<env...>)
+  # and swallows the positional name when it comes after them.
+  if claude mcp add "$name" --scope user "${env_flags[@]+${env_flags[@]}}" -- "$server_command" "${server_args[@]+${server_args[@]}}"; then
     echo "  [OK] $name"
     success=$((success + 1))
   else
