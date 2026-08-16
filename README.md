@@ -26,6 +26,20 @@ Configured in `.mcp.json` and registered at user scope via `install.sh`:
 
 The `obsidian` MCP has been removed. Vault access now uses the **obsidian CLI** directly via Bash commands (see below).
 
+## Safari MCP Bridge extension
+
+The `safari` server runs two transports: an AppleScript fallback (~10 s/tool call) and a fast path (~40 ms) through the Safari MCP Bridge web extension, which keeps logins intact. The extension is installed; it was built without Xcode:
+
+```sh
+scripts/build-safari-extension.sh   # bundles the npm package's extension assets into an app + appex, sandboxed + ad-hoc signed
+```
+
+- Output: `~/Code/safari-mcp/dist/Safari MCP.app`; open it once to register with Safari.
+- Enable once: **Develop → Allow Unsigned Extensions**, then **Settings → Extensions → Safari MCP Bridge**. If Safari rejects the click ("app or service interfered with the click"), try a physical click (Apple Watch auth may be requested), or select the row and **Tab → Space** the switch; `pluginkit -e use -i com.achiya-automation.safari-mcp.Extension` force-enables at the system level.
+- **Allow Unsigned Extensions resets on every Safari restart** — re-tick it after each launch or the unsigned extension won't run.
+- The server exits on stdin EOF, so a bare `safari-mcp` daemon dies instantly; keep stdin open (`tail -f /dev/null | safari-mcp`). Claude Code MCP sessions keep stdin open, so the extension host lives for the session's duration.
+- After any `npm update safari-mcp`, rerun the build script so the bundle picks up new extension assets.
+
 ## Obsidian CLI
 
 Vault access uses the `obsidian` CLI binary bundled with the Obsidian desktop app:
