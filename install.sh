@@ -35,6 +35,13 @@ else
 fi
 echo ""
 
+# Rebuild safari-helper if the npm-shipped binary is incompatible with this macOS
+# (postinstall only re-signs; a macOS-26 binary dies on macOS 15).
+if [[ -f "$SCRIPT_DIR/scripts/rebuild-safari-helper.sh" ]]; then
+  bash "$SCRIPT_DIR/scripts/rebuild-safari-helper.sh" || echo "  [WARN] safari-helper rebuild failed — native clicks/screenshots may not work"
+  echo ""
+fi
+
 servers=$(jq -r '.mcpServers | keys[]' "$MCP_JSON")
 
 if [[ -z "$servers" ]]; then
