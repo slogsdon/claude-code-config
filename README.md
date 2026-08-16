@@ -21,7 +21,7 @@ Configured in `.mcp.json` and registered at user scope via `install.sh`:
 
 | Server | Description |
 |--------|-------------|
-| `safari` | Drives the real Safari (97 tools: navigation, forms, screenshots, network, storage) via `npx safari-mcp` — uses existing logins/sessions, no Chrome/Puppeteer |
+| `safari` | Drives the real Safari (97 tools: navigation, forms, screenshots, network, storage) via globally installed `safari-mcp` (`~/.local/bin/safari-mcp`, `npm install -g safari-mcp`) — uses existing logins/sessions, no Chrome/Puppeteer |
 | `ollama-agent` | Local-model delegation agent (`mcp-servers/ollama-agent/server.py`). Routes through the LiteLLM proxy at `http://localhost:4000`; default target is the `fast-general` role alias (override via `OLLAMA_AGENT_MODEL`). |
 
 The `obsidian` MCP has been removed. Vault access now uses the **obsidian CLI** directly via Bash commands (see below).
